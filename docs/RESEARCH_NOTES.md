@@ -68,7 +68,7 @@ References:
 
 ## Next required evidence
 
-Run `scripts/inspect-tc-installation.ps1` against the user's actual TC installation and review the generated report. We need to confirm:
+Run `scripts/inspect-tc-installation.cmd` from Command Prompt (CMD) against the user's actual TC installation and review the generated report. The first-pass script is pure CMD and does not invoke PowerShell. We need to confirm:
 
 - the actual selected game root and the presence of `AzurPromilia_TC_game`;
 - the actual data-directory name;
