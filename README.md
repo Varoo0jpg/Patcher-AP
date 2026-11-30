@@ -1,12 +1,12 @@
 # Patcher-AP
 
-A Windows PC English-localization research project for **Azur Promilia — Taiwan / Traditional Chinese (TC) client**.
+A Windows PC EN/ID localization research project for **Azur Promilia — Taiwan / Traditional Chinese (TC) client**.
 
 > **Status: compatibility research.** This repository does not yet provide a working game patch. The current tools are read-only diagnostics and synthetic-data tests.
 
 ## Objective
 
-Develop an English-language experience for an existing Taiwan PC installation. The project is TC-first; it does not assume that a Japanese (JP) patch can be applied to the Taiwan client.
+Develop a selectable **English (`en`) / Bahasa Indonesia (`id`)** experience for an existing Taiwan PC installation. These are the only target languages. The project is TC-first; it does not assume that a Japanese (JP) patch or its resource identifiers can be applied to the Taiwan client.
 
 ## Confirmed local installation snapshot
 
@@ -98,9 +98,11 @@ The tests exercise the local parser against synthetic data only. Passing them do
 1. **Installation inventory** — complete for the supplied TC installation report.
 2. **Resource-format feasibility** — initial positive result: the JP-reference key/signature hypothesis validated the header and metadata table of one real TC bundle; cross-folder and data-block validation remain.
 3. **Localization discovery** — identify text-bearing assets and stable localization identifiers through a permitted, read-only workflow.
-4. **Translation catalog** — define schema, context, placeholders, glossary, and review status.
-5. **Patcher architecture** — only after a supported method is demonstrated; implement detection, compatibility gates, backup, apply, and rollback.
-6. **Testing and release** — test build-specific support and publish explicit limitations.
+4. **EN/ID source audit** — identify reusable dictionaries, verify source versions and licenses; audit documented in `docs/TRANSLATION_SOURCE_AUDIT.md`.
+5. **TC catalog mapping** — identify text-bearing TC resources and match source dictionaries without assuming JP IDs or offsets.
+6. **Proof of concept** — test a small, isolated set only after TC mapping and a permitted method are established.
+7. **Patcher architecture** — implement compatibility gates, backup, apply, and rollback only after the proof of concept is valid.
+8. **Testing and release** — test supported TC builds and publish explicit limitations.
 
 ## Disclaimer
 
