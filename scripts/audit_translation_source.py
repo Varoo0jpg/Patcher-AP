@@ -164,6 +164,11 @@ def audit_source(source_root: Path) -> dict[str, Any]:
                 report["warnings"].append(
                     f"{relative_path} contains non-string dictionary values."
                 )
+            if details["suspect_encoding_value_count"]:
+                report["warnings"].append(
+                    f"{relative_path} contains {details['suspect_encoding_value_count']} values "
+                    "with possible encoding-corruption markers; review before editing."
+                )
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
             report["errors"].append(f"Cannot parse {relative_path}: {exc}")
 
@@ -278,12 +283,20 @@ def main() -> int:
             f"{name}: {info['entry_count']} entries, "
             f"{info['size_bytes']} bytes, SHA-256 {info['sha256']}"
         )
+        if info["suspect_encoding_value_count"]:
+            print(
+                f"  possible-encoding-markers={info['suspect_encoding_value_count']} "
+                f"sample-keys={info['suspect_encoding_sample_keys'][:12]}"
+            )
     for family, data in report["comparisons"].items():
+        categories = data["token_mismatch_category_counts"]
         print(
             f"{family}: EN={data['english_count']} ID={data['indonesian_count']} "
             f"shared={data['shared_keys']} missing-ID={data['missing_from_indonesian']} "
             f"extra-ID={data['extra_in_indonesian']} "
-            f"token-mismatches={data['token_signature_mismatches']}"
+            f"signature-mismatches={data['token_signature_mismatches']} "
+            f"(tags={categories['tags']}, braces={categories['braces']}, "
+            f"printf={categories['printf']}, pipes={categories['pipes']})"
         )
     for warning in report["warnings"]:
         print(f"WARNING: {warning}")
