@@ -85,7 +85,21 @@ python scripts\probe_unitycn_bundle.py --file "E:\AzurPromilia_TC\AzurPromilia_T
 
 The key/signature from \`ruza-lang\` is only a **JP-reference hypothesis** until the probe positively validates it against a real TC file. A failed check is not proof that a file is not UnityFS.
 
-### 3. Run the synthetic test suite
+### 3. Audit external EN/ID translation dictionaries
+
+The source checkout must stay outside Patcher-AP so upstream files are not accidentally committed:
+
+```cmd
+cd /d E:\AzurPromilia_TC
+if not exist "ruza-lang-reference\.git" git clone --depth 1 https://github.com/notnedar/ruza-lang.git "ruza-lang-reference"
+cd /d E:\AzurPromilia_TC\Patcher-AP
+git pull origin main
+python scripts\audit_translation_source.py --source-root "..\ruza-lang-reference"
+```
+
+The audit is read-only. It checks the four EN/ID JSON dictionaries, source hashes, JSON key integrity, EN/ID key coverage, placeholder/tag/pipe signatures, and the root MIT notice. It writes a local report under `reports/`; it does not modify the source checkout or game files.
+
+### 4. Run the synthetic test suite
 
 \`\`\`cmd
 python -m unittest discover -s tests -v
