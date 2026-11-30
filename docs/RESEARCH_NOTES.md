@@ -256,3 +256,20 @@ The user reran the source audit against the same Ruza-Lang commit `3f4a225636547
 `reports/translation-source-audit-20261130T123232Z.json`
 
 The latest audit code includes examples for the first 20 mismatch keys. The user's console output is only the summary; inspect the JSON report to classify those examples.
+
+
+## 5.6 User rerun and mismatch interpretation — 2026-11-30
+
+The user reran the diagnostic suite and reported **20/20 tests passing** on the then-current commit. The UnityCN probe again parsed the same TC sample and reported 71 blocks, 2 directory entries, 2,832,364 compressed block bytes, and 9,293,188 decompressed block bytes. The generated report was `reports/unitycn-probe-20261130T123543Z.json`; it predates the latest trailing-region fingerprint console output, so it does not yet contain the new trailing-region fingerprint fields.
+
+The user submitted the complete translation audit summary and its first 20 mismatch details. These examples show many tag differences involving `<ruby=...>...</ruby>` wrappers. Such differences are not automatically broken placeholders. A direct English-versus-Indonesian tag comparison may flag valid language-specific treatment. Ruza-Lang's own translation QA compares a target translation to the Japanese source string for the same key; that original JP source is the appropriate baseline for determining required tags.
+
+Several Indonesian values in the sample also contain suspicious sequences (e.g. `ΓÇª`, `∩╝`, `Y┼ì`). These should be checked against the raw UTF-8 dictionary and original source/context. Do not perform automatic character replacement.
+
+The latest source-audit script now:
+- reports all mismatch keys (not only the first 20);
+- breaks signature differences into tags, braces, printf tokens, and pipes;
+- reports possible encoding-corruption markers as a separate heuristic;
+- does not modify the dictionaries.
+
+The latest bundle probe now prints a SHA-256 fingerprint and 32-byte preview for data beyond the UnityFS declared boundary. A new probe run is required to capture that fingerprint. Do not treat the extra bytes as corruption or as a known format until their fingerprint and structure are reviewed.
