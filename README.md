@@ -85,7 +85,17 @@ python scripts\probe_unitycn_bundle.py --file "E:\AzurPromilia_TC\AzurPromilia_T
 
 The key/signature from \`ruza-lang\` is only a **JP-reference hypothesis** until the probe positively validates it against a real TC file. A failed check is not proof that a file is not UnityFS.
 
-### 3. Audit external EN/ID translation dictionaries
+### 3. Probe an appended UnityFS bundle at an explicit offset
+
+A `.r` container may contain more than one UnityFS bundle. First run the ordinary probe at offset zero. Only when the report shows a valid `UnityFS\0` signature exactly at the first bundle's declared end, probe that second bundle using the reported boundary:
+
+```cmd
+scripts\probe-unitycn-bundle.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\StreamingAssets\.res\default_package\006iwep27zienxygbz9ziw.r" --base-offset 2832924 --peek-block 0 --peek-max-bytes 64
+```
+
+The offset is an explicit byte offset into the same file; it is not an asset ID or a guessed key. The probe remains read-only and reports the nested bundle's own declared size, block totals, directories, and any further trailing data. Do not treat one successful parse as proof that every appended region is a valid bundle.
+
+### 4. Audit external EN/ID translation dictionaries
 
 The source checkout must stay outside Patcher-AP so upstream files are not accidentally committed:
 
@@ -99,7 +109,7 @@ python scripts\audit_translation_source.py --source-root "..\ruza-lang-reference
 
 The audit is read-only. It checks the four EN/ID JSON dictionaries, source hashes, JSON key integrity, EN/ID key coverage, placeholder/tag/pipe signatures, and the root MIT notice. It writes a local report under `reports/`; it does not modify the source checkout or game files.
 
-### 4. Run the synthetic test suite
+### 5. Run the synthetic test suite
 
 \`\`\`cmd
 python -m unittest discover -s tests -v
