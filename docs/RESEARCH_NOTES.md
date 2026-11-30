@@ -96,6 +96,32 @@ A failed check may mean the hypothesis does not apply to TC, the file has a diff
 
 The unit tests use synthetic data. They have not validated a real TC bundle. No project code currently patches, re-encrypts, replaces, or writes game resources.
 
+
+## 5.1 First real TC bundle probe — positive header/table validation
+
+On 2026-11-30, the user ran the read-only probe against:
+
+`AzurPromilia_Data/.res/default_package/BundleFiles/0190eqjejm6lqimprbza.r`
+
+Console result:
+
+- Parse: **SUCCEEDED**
+- Unity player version string: `5.x.x`
+- Unity engine version string: `0.0.0`
+- Block count: 2
+- Directory entry count: 1
+- Probe option: `--no-peek`
+
+This is a positive, user-reported result: the JP-reference UnityCN key/signature pair passed the signature check for this one TC bundle, and the parser could decode and parse its UnityFS block-information table. It does **not** establish that all TC packages use the same pair. Because `--no-peek` was used, the probe did not read/decrypt/decompress the payload data blocks; full data-block handling remains unverified against real TC content.
+
+The generated report is `reports/unitycn-probe-20261130T121434Z.json` in the user's local clone. Its directory-entry name and block metadata should be reviewed before classifying the bundle contents.
+
+Next validation:
+
+1. Review that JSON report locally.
+2. Probe a second sample from `StreamingAssets/.res/default_package` (for example `006iwep27zienxygbz9ziw.r`) with the small block preview enabled.
+3. Compare the results. Do not generalize one successful file to every package or every build.
+
 ## 6. Next action
 
 Run this from CMD at the repository root:
