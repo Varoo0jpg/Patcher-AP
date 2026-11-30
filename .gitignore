@@ -1,0 +1,21 @@
+# Local diagnostics and game paths
+/reports/
+/local/
+/build/
+/dist/
+/target/
+*.log
+*.tmp
+
+# Local configuration and secrets
+settings.local.json
+*.key
+*.pem
+.env
+.env.*
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
