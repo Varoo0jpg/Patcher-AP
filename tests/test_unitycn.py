@@ -200,6 +200,33 @@ class TestUnityCnBundle(unittest.TestCase):
         self.assertEqual(bundle.read_block(1), payload_b)
         self.assertEqual(bundle.read_all(), payload_a + payload_b)
 
+
+    def test_parse_and_read_bundle_at_nonzero_base_offset(self):
+        data, payload_a, payload_b = _build_synthetic_bundle()
+        prefix = b"unrelated-prefix-data"
+        combined = prefix + data
+        bundle = unitycn.UnityCnBundle.parse(
+            combined,
+            unitycn_key=KEY,
+            unitycn_sig=SIG,
+            base_off=len(prefix),
+        )
+
+        self.assertEqual(bundle.base_off, len(prefix))
+        self.assertEqual(bundle.fsize, len(data))
+        self.assertEqual(bundle.read_block(0), payload_a)
+        self.assertEqual(bundle.read_block(1), payload_b)
+
+    def test_negative_base_offset_fails_closed(self):
+        data, _, _ = _build_synthetic_bundle()
+        with self.assertRaises(ValueError):
+            unitycn.UnityCnBundle.parse(
+                data,
+                unitycn_key=KEY,
+                unitycn_sig=SIG,
+                base_off=-1,
+            )
+
     def test_wrong_key_fails_closed(self):
         data, _, _ = _build_synthetic_bundle()
         with self.assertRaises(ValueError):
