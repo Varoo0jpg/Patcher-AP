@@ -62,28 +62,34 @@ def _looks_text_like(data: bytes) -> str:
         return "mostly-ascii-printable"
 
     if len(sample) >= 16:
-        even_zero = sum(sample[i] == 0 for i in range(0, len(sample), 2))
-        odd_zero = sum(sample[i] == 0 for i in range(1, len(sample), 2))
         pairs = len(sample) // 2
+        aligned = sample[: pairs * 2]
+        even_zero = sum(aligned[i] == 0 for i in range(0, len(aligned), 2))
+        odd_zero = sum(aligned[i] == 0 for i in range(1, len(aligned), 2))
         even_zero_ratio = even_zero / max(1, pairs)
         odd_zero_ratio = odd_zero / max(1, pairs)
-        aligned = sample[: pairs * 2]
-        decoded = aligned.decode("utf-16-le", errors="ignore")
-        readable = sum(ch.isprintable() or ch.isspace() for ch in decoded)
-        readable_ratio = readable / max(1, len(decoded))
-        replacement_ratio = decoded.count("\ufffd") / max(1, len(decoded))
+
+        decoded_le = aligned.decode("utf-16-le", errors="ignore")
+        readable_le = sum(ch.isprintable() or ch.isspace() for ch in decoded_le)
+        readable_ratio_le = readable_le / max(1, len(decoded_le))
+        replacement_ratio_le = decoded_le.count("\ufffd") / max(1, len(decoded_le))
         if (
             odd_zero_ratio > 0.70
             and even_zero_ratio < 0.20
-            and readable_ratio > 0.80
-            and replacement_ratio < 0.05
+            and readable_ratio_le > 0.80
+            and replacement_ratio_le < 0.05
         ):
             return "possibly-utf16le"
+
+        decoded_be = aligned.decode("utf-16-be", errors="ignore")
+        readable_be = sum(ch.isprintable() or ch.isspace() for ch in decoded_be)
+        readable_ratio_be = readable_be / max(1, len(decoded_be))
+        replacement_ratio_be = decoded_be.count("\ufffd") / max(1, len(decoded_be))
         if (
             even_zero_ratio > 0.70
             and odd_zero_ratio < 0.20
-            and readable_ratio > 0.80
-            and replacement_ratio < 0.05
+            and readable_ratio_be > 0.80
+            and replacement_ratio_be < 0.05
         ):
             return "possibly-utf16be"
 
@@ -200,7 +206,8 @@ def main() -> int:
     report["block_count"] = len(bundle.blocks)
     report["directory_entry_count"] = len(bundle.dirs)
     report["directory_sample"] = [
-        {"name": d.name, "size": d.size} for d in bundle.dirs[: args.max_dirs]
+        {"name": d.name, "offset": d.offset, "size": d.size, "flags": d.flags}
+        for d in bundle.dirs[: args.max_dirs]
     ]
     report["directory_truncated"] = len(bundle.dirs) > args.max_dirs
 
@@ -235,7 +242,19 @@ def main() -> int:
     print("Parse SUCCEEDED.")
     print(f"Unity player version: {bundle.unity_player_version}")
     print(f"Unity engine version: {bundle.unity_engine_version}")
+    metrics = report["bundle_structure"]
     print(f"Blocks: {len(bundle.blocks)}  Directory entries: {len(bundle.dirs)}")
+    print(
+        "Block data: "
+        f"{metrics['blocks_compressed_bytes_total']} compressed bytes -> "
+        f"{metrics['blocks_decompressed_bytes_total']} decompressed bytes"
+    )
+    print(
+        "Bundle size: "
+        f"declared={metrics['bundle_declared_size']} "
+        f"input={metrics['input_file_size']} "
+        f"delta={metrics['declared_vs_input_delta_bytes']}"
+    )
     print(f"Report written to: {output_path}")
     return 0
 
