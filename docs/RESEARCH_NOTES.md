@@ -378,3 +378,25 @@ The scanner output and single JSON report should reveal whether there are furthe
 3. Inspect the 534 TC `default_package/BundleFiles` files for Static UI identity. The JP CAB constant is not a TC result.
 4. Build TC-specific source manifests and EN/ID matching reports. Keep unverified entries out.
 5. Only then port writer/repack, backup/rollback, and the GUI. Patcher-AP remains read-only until an approved TC-localization method is proven.
+## 9.3 TC raw_base_package VStringPool candidate probe added
+
+The user ran scripts/scan-unityfs-chain.cmd against StreamingAssets/.res/default_package/006iwep27zienxygbz9ziw.r and reported 41 bundles parsed. Every bundle reported block=OK and directory=OK. Distribution: 23 bundles with 1 block, 2 with 2 blocks, 6 with 3 blocks, 4 with 4 blocks, 5 with 9 blocks, and 1 with 71 blocks. This completes sequential bundle enumeration for that one file; it does not identify a text-bearing asset.
+
+New read-only diagnostic files:
+- scripts/probe_vstring_candidates.py
+- scripts/probe-vstring-candidates.cmd
+- tests/test_vstring_candidates.py
+
+The probe reads the 4096-byte mmap key from the user's external ruza-lang-reference/resources/mmap_key_4096.bin checkout. The key is not copied into Patcher-AP. It applies the reference XOR-map transform to small header regions, checks the VStringHashWR header at byte offset 4120, validates VStringWR section fields and table bounds, and checks up to 16 deterministic samples from the offset table and their string-length headers. It hashes candidate files for traceability.
+
+The Ruza reference's count >= 500,000 filter is recorded as a reference heuristic only; it is not used to reject a TC candidate. RUZA_LAYOUT_CANDIDATE means the reference structure matches sampled records. It does not prove the file is the active TC VStringPool, validate every offset, establish that JP IDs match TC IDs, or establish that modifying the data is supported.
+
+Five new synthetic tests cover a valid structure, wrong key, short input, invalid sampled offset, and empty-directory scan. Expected test suite count is now 34 (29 previous tests plus 5 new tests); confirmation on the user's Windows checkout is pending.
+
+Next CMD command:
+
+```cmd
+scripts\probe-vstring-candidates.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\raw_base_package\BundleFiles" "E:\AzurPromilia_TC\ruza-lang-reference"
+```
+
+Review the candidate count and JSON report before deciding whether to implement a complete read-only VString table validator. No candidate result should trigger extraction, repacking, or game-file modification automatically.
