@@ -117,6 +117,9 @@ def _bundle_structure_summary(bundle: unitycn.UnityCnBundle, input_size: int) ->
         and entry.offset + entry.size <= uncompressed_total
         for entry in bundle.dirs
     )
+    declared_end = bundle.base_off + bundle.fsize
+    trailing_start = declared_end
+    trailing = bundle.src[trailing_start:] if trailing_start <= len(bundle.src) else b""
     return {
         "input_file_size": input_size,
         "bundle_declared_size": bundle.fsize,
@@ -125,11 +128,18 @@ def _bundle_structure_summary(bundle: unitycn.UnityCnBundle, input_size: int) ->
         "block_data_start_offset": bundle.data_start,
         "blocks_compressed_bytes_total": compressed_total,
         "blocks_decompressed_bytes_total": uncompressed_total,
+        "declared_size_minus_block_bytes": bundle.fsize - compressed_total,
         "last_block_end_offset": block_end,
         "block_data_within_input_file": bundle.base_off + block_end <= input_size,
         "block_data_within_declared_size": block_end <= bundle.fsize,
         "directory_max_end_offset": directory_end,
         "directory_ranges_within_decompressed_blocks": dir_ranges_valid,
+        "trailing_data": {
+            "offset": trailing_start,
+            "size_bytes": len(trailing),
+            "sha256": hashlib.sha256(trailing).hexdigest() if trailing else None,
+            "preview_hex": trailing[:32].hex(),
+        },
     }
 
 
