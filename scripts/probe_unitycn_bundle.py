@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -48,19 +49,82 @@ from formats import unitycn  # noqa: E402
 
 
 def _looks_text_like(data: bytes) -> str:
-    """Very rough heuristic only, never a reliable content classifier."""
+    """Conservative heuristic; structured binary must not be mistaken for UTF-16."""
     if not data:
         return "empty"
-    printable = sum(1 for b in data if 0x20 <= b < 0x7F or b in (0x09, 0x0A, 0x0D))
-    ratio = printable / len(data)
-    if ratio > 0.85:
+
+    sample = data[:2000]
+    printable = sum(
+        1 for b in sample
+        if 0x20 <= b < 0x7F or b in (0x09, 0x0A, 0x0D)
+    )
+    if printable / len(sample) > 0.85:
         return "mostly-ascii-printable"
-    # crude UTF-16LE heuristic: every other byte is 0x00 for latin ranges
-    if len(data) >= 4:
-        zero_odd = sum(1 for i in range(1, min(len(data), 200), 2) if data[i] == 0)
-        if zero_odd / max(1, min(len(data), 200) // 2) > 0.6:
+
+    if len(sample) >= 16:
+        even_zero = sum(sample[i] == 0 for i in range(0, len(sample), 2))
+        odd_zero = sum(sample[i] == 0 for i in range(1, len(sample), 2))
+        pairs = len(sample) // 2
+        even_zero_ratio = even_zero / max(1, pairs)
+        odd_zero_ratio = odd_zero / max(1, pairs)
+        aligned = sample[: pairs * 2]
+        decoded = aligned.decode("utf-16-le", errors="ignore")
+        readable = sum(ch.isprintable() or ch.isspace() for ch in decoded)
+        readable_ratio = readable / max(1, len(decoded))
+        replacement_ratio = decoded.count("\ufffd") / max(1, len(decoded))
+        if (
+            odd_zero_ratio > 0.70
+            and even_zero_ratio < 0.20
+            and readable_ratio > 0.80
+            and replacement_ratio < 0.05
+        ):
             return "possibly-utf16le"
+        if (
+            even_zero_ratio > 0.70
+            and odd_zero_ratio < 0.20
+            and readable_ratio > 0.80
+            and replacement_ratio < 0.05
+        ):
+            return "possibly-utf16be"
+
+    null_ratio = sample.count(0) / len(sample)
+    if null_ratio > 0.10:
+        return "binary-or-structured-data"
     return "binary-or-non-latin-text"
+
+
+def _bundle_structure_summary(bundle: unitycn.UnityCnBundle, input_size: int) -> dict:
+    """Report block and directory bounds without exporting asset contents."""
+    compressed_total = sum(block.c_size for block in bundle.blocks)
+    uncompressed_total = sum(block.u_size for block in bundle.blocks)
+    block_end = max(
+        (block.file_offset + block.c_size for block in bundle.blocks),
+        default=bundle.data_start,
+    )
+    directory_end = max(
+        (entry.offset + entry.size for entry in bundle.dirs),
+        default=0,
+    )
+    dir_ranges_valid = all(
+        entry.offset >= 0
+        and entry.size >= 0
+        and entry.offset + entry.size <= uncompressed_total
+        for entry in bundle.dirs
+    )
+    return {
+        "input_file_size": input_size,
+        "bundle_declared_size": bundle.fsize,
+        "declared_size_matches_input": bundle.fsize == input_size - bundle.base_off,
+        "declared_vs_input_delta_bytes": (input_size - bundle.base_off) - bundle.fsize,
+        "block_data_start_offset": bundle.data_start,
+        "blocks_compressed_bytes_total": compressed_total,
+        "blocks_decompressed_bytes_total": uncompressed_total,
+        "last_block_end_offset": block_end,
+        "block_data_within_input_file": bundle.base_off + block_end <= input_size,
+        "block_data_within_declared_size": block_end <= bundle.fsize,
+        "directory_max_end_offset": directory_end,
+        "directory_ranges_within_decompressed_blocks": dir_ranges_valid,
+    }
 
 
 def main() -> int:
@@ -109,6 +173,7 @@ def main() -> int:
     }
 
     data = input_path.read_bytes()
+    report["input_sha256"] = hashlib.sha256(data).hexdigest()
 
     try:
         bundle = unitycn.UnityCnBundle.parse(data, unitycn_key=key, unitycn_sig=sig)
@@ -131,7 +196,7 @@ def main() -> int:
     report["parse_succeeded"] = True
     report["unity_player_version"] = bundle.unity_player_version
     report["unity_engine_version"] = bundle.unity_engine_version
-    report["bundle_declared_size"] = bundle.fsize
+    report["bundle_structure"] = _bundle_structure_summary(bundle, len(data))
     report["block_count"] = len(bundle.blocks)
     report["directory_entry_count"] = len(bundle.dirs)
     report["directory_sample"] = [
@@ -155,8 +220,10 @@ def main() -> int:
             report["peek_error"] = str(exc)
 
     report["notes"] = [
-        "Only header metadata, directory entry names/sizes, and (if enabled) "
-        "a short hex preview of one block were read.",
+        "Only header metadata, directory entry names/sizes, block-size totals, "
+        "and (if enabled) a short hex preview of one block were read.",
+        "The text-likeness label is a conservative heuristic, not proof that a "
+        "block contains a translation table.",
         "No asset content was exported, translated, or modified.",
         "A successful parse confirms this key/signature pair unlocks THIS "
         "file's header; it does not by itself confirm every bundle in the "
