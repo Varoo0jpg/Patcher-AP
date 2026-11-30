@@ -114,3 +114,24 @@ The four dictionaries are structurally complete as EN/ID key maps, but **not rea
 - Discover TC resource text identifiers; the JP IDs/keys are not assumed to match TC.
 - Confirm target TC build and resource version.
 - Establish an approved, non-security-bypassing way to use the mapping.
+
+
+## 9. Interpreting the 67 VStringPool signature differences
+
+The user's first-20 mismatch examples show that several differences are caused by `<ruby=...>...</ruby>` markup being present in only one language, or by language-specific ruby attributes. These are **tag-signature differences**, not automatically broken runtime placeholders.
+
+A direct EN-versus-ID comparison is not sufficient to judge whether those ruby tags are valid. Ruza-Lang's own Indonesian build QA compares translated strings with the Japanese source entry (`jp`), checking rich-text tags, braces, printf tokens, and pipe/gender separators against that source. This means EN and ID may legitimately differ from each other while each still preserves the source's required syntax.
+
+The updated audit therefore reports each mismatch category separately (`tags`, `braces`, `printf`, `pipes`) and retains all mismatching key examples. It also reports possible encoding-corruption markers separately; those are heuristic review flags, not automatic proof of mojibake. For a definitive QA decision, compare each language string against the original Japanese source/context for the same key, not just against the other translation.
+
+Examples in the submitted report also contain suspicious sequences such as `ΓÇª`, `∩╝`, and `Y┼ì`. Verify these against the original source and the raw UTF-8 file before editing. Do not automatically replace characters or normalize them based solely on the console rendering.
+
+## 10. Updated diagnostic commands
+
+After pulling the latest Patcher-AP commit:
+
+```cmd
+python scripts\audit_translation_source.py --source-root "..\ruza-lang-reference"
+```
+
+The new report contains all mismatching VStringPool keys, per-category mismatch counts, and sample keys with possible encoding markers. It remains read-only.
