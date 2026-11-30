@@ -88,3 +88,29 @@ The source manifests should record upstream repository, commit/tag, file, licens
 The audit utility is `scripts/audit_translation_source.py`; its synthetic tests are in `tests/test_translation_audit.py`.
 
 Until those checks pass, Patcher-AP remains a research tool, not a working translation patcher.
+
+## 7. Local audit result — 2026-11-30
+
+The user audited local Ruza-Lang commit `3f4a225636547fdb1dcd87df292ba8711cbf80ab`.
+
+| Dictionary | Actual entries | File size |
+|---|---:|---:|
+| VStringPool EN | 76,181 | 6,922,806 bytes |
+| VStringPool ID | 76,181 | 7,420,790 bytes |
+| Static UI EN | 3,135 | 136,786 bytes |
+| Static UI ID | 3,135 | 144,993 bytes |
+
+All four source files parsed, and the root MIT license was detected. EN/ID key coverage is exact in both families: no missing IDs and no extra IDs. Static UI has zero placeholder/tag/pipe signature mismatches. VStringPool has 67 signature mismatches among 76,181 shared IDs (~0.088%). These require review; they are not automatically errors because valid language-specific formatting can differ, but placeholder and rich-text integrity must be confirmed.
+
+The initial report did not include the text for each mismatch. The audit tool was updated to include up to 20 examples and per-language token signatures. Pull the new version and rerun the audit before deciding whether to accept, repair, or exclude each case.
+
+The 76,181 observed count is the current local JSON count; the upstream contributor guide's stated 76,180 baseline is a separate published reference count. Keep the measured file count and documented baseline distinct until the source maintainer's intended extra entry is understood.
+
+## 8. Integration gate
+
+The four dictionaries are structurally complete as EN/ID key maps, but **not ready for direct TC import**. Conditions still open:
+
+- Review the 67 VStringPool signature mismatches.
+- Discover TC resource text identifiers; the JP IDs/keys are not assumed to match TC.
+- Confirm target TC build and resource version.
+- Establish an approved, non-security-bypassing way to use the mapping.
