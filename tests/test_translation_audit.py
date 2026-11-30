@@ -86,9 +86,27 @@ class TranslationSourceAuditTests(unittest.TestCase):
 
         comparison = report["comparisons"]["vstring"]
         self.assertEqual(comparison["token_signature_mismatches"], 1)
-        self.assertEqual(comparison["token_mismatch_details_first_20"][0]["key"], "3")
-        self.assertEqual(comparison["token_mismatch_details_first_20"][0]["english"], "Hello {0}")
-        self.assertEqual(comparison["token_mismatch_details_first_20"][0]["indonesian"], "Halo {1}")
+        self.assertEqual(comparison["token_mismatch_details"][0]["key"], "3")
+        self.assertEqual(comparison["token_mismatch_details"][0]["english"], "Hello {0}")
+        self.assertEqual(comparison["token_mismatch_details"][0]["indonesian"], "Halo {1}")
+        self.assertEqual(comparison["token_mismatch_details"][0]["different_components"], ["braces"])
+        self.assertEqual(comparison["token_mismatch_category_counts"]["braces"], 1)
+        self.assertEqual(comparison["token_mismatch_category_counts"]["tags"], 0)
+
+
+    def test_detects_suspect_encoding_markers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self._make_source(root)
+            id_path = root / "patches" / "full-id-3219598.json"
+            ident = json.loads(id_path.read_text(encoding="utf-8"))
+            ident["3"] = "Teks mencurigakan ΓÇª dan ∩╝"
+            id_path.write_text(json.dumps(ident, ensure_ascii=False), encoding="utf-8")
+            report = audit_source(root)
+
+        details = report["files"]["vstring_id"]
+        self.assertEqual(details["suspect_encoding_value_count"], 1)
+        self.assertIn("3", details["suspect_encoding_sample_keys"])
 
     def test_missing_source_file_is_an_error(self):
         with tempfile.TemporaryDirectory() as temp:
