@@ -66,3 +66,16 @@ scripts\scan-unityfs-chain.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurProm
 ```
 
 This scan is read-only. It writes a JSON report under `reports\` and prints bundle offsets, declared sizes, directory names, and range-validation status. It removes the need to manually calculate and probe each next offset.
+## Updated TC findings and next diagnostic — 2026-11-30
+
+The sequential UnityFS chain scanner parsed 41 bundles in the supplied StreamingAssets/.res/default_package/006iwep27zienxygbz9ziw.r sample. Every bundle reported valid block-data and directory ranges. Distribution: 23 one-block, 2 two-block, 6 three-block, 4 four-block, 5 nine-block, and 1 seventy-one-block bundles. This completes sequential bundle enumeration for that one file; it does not identify a text-bearing asset.
+
+A read-only VStringPool candidate probe is now available. It reads the 4096-byte mmap key from the user's external Ruza-Lang checkout at resources/mmap_key_4096.bin, validates the reference header at byte 4120 and the VString section header, then samples up to 16 offset-table records per candidate. It records the Ruza 500,000-entry threshold as a heuristic but does not use it to reject TC files. It does not export strings or modify game data.
+
+Run from CMD at the Patcher-AP root:
+
+```cmd
+scripts\probe-vstring-candidates.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\raw_base_package\BundleFiles" "E:\AzurPromilia_TC\ruza-lang-reference"
+```
+
+A RUZA_LAYOUT_CANDIDATE is only a structural candidate. It does not prove the file is the active TC VStringPool, validate every table entry, or establish that JP identifiers and TC identifiers match.
