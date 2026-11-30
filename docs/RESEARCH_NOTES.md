@@ -27,12 +27,12 @@ Only the following two repositories are used as project references.
 
 The user ran the read-only diagnostic against:
 
-`E:\\AzurPromilia_TC`
+`E:\AzurPromilia_TC`
 
 Observed layout:
 
 ```text
-E:\\AzurPromilia_TC
+E:\AzurPromilia_TC
 └── AzurPromilia_TC_game
     ├── AzurPromilia.exe
     └── AzurPromilia_Data
@@ -68,7 +68,7 @@ The user supplied 32-byte hexadecimal samples from files in:
 - `StreamingAssets/.res/default_package`
 - `StreamingAssets/.res/static_package`
 
-The visible prefix is `UnityFS\\0`, followed by format version 8 and two null-terminated version strings (`5.x.x` and `0.0.0`).
+The visible prefix is `UnityFS\0`, followed by format version 8 and two null-terminated version strings (`5.x.x` and `0.0.0`).
 
 An earlier manual command read the following numeric fields from fixed offset 32. That was incorrect because the UnityFS header has variable-length, null-terminated version strings. Therefore the previously printed values for declared size, compressed/uncompressed table sizes, and flags are **invalid and must not be used**. The parser reads the strings first and then advances through the fields.
 
@@ -101,10 +101,10 @@ The unit tests use synthetic data. They have not validated a real TC bundle. No 
 Run this from CMD at the repository root:
 
 ```cmd
-scripts\\probe-unitycn-bundle.cmd "E:\\AzurPromilia_TC\\AzurPromilia_TC_game\\AzurPromilia_Data\\.res\\default_package\\BundleFiles\\0190eqjejm6lqimprbza.r" --no-peek
+scripts\probe-unitycn-bundle.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\default_package\BundleFiles\0190eqjejm6lqimprbza.r" --no-peek
 ```
 
-Share the console result and the generated `reports\\unitycn-probe-*.json` (redact personal paths if needed). The next decision depends on that evidence:
+Share the console result and the generated `reports\unitycn-probe-*.json` (redact personal paths if needed). The next decision depends on that evidence:
 
 - If the parser validates the bundle, record the exact file hash and successful result, then test a second sample from a different resource folder to avoid overgeneralizing.
 - If validation fails, examine the header and offsets against the reference parser and report the failure category. Do not infer or search for additional secret values.
