@@ -96,7 +96,7 @@ The tests exercise the local parser against synthetic data only. Passing them do
 ## Current milestones
 
 1. **Installation inventory** — complete for the supplied TC installation report.
-2. **Resource-format feasibility** — in progress; validate the parser against one real TC bundle and document what the result proves.
+2. **Resource-format feasibility** — initial positive result: the JP-reference key/signature hypothesis validated the header and metadata table of one real TC bundle; cross-folder and data-block validation remain.
 3. **Localization discovery** — identify text-bearing assets and stable localization identifiers through a permitted, read-only workflow.
 4. **Translation catalog** — define schema, context, placeholders, glossary, and review status.
 5. **Patcher architecture** — only after a supported method is demonstrated; implement detection, compatibility gates, backup, apply, and rollback.
