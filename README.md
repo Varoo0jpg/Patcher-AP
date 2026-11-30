@@ -30,29 +30,53 @@ If the only available way to change a protected game resource requires bypassing
 
 ## Planned milestones
 
-1. **TC installation audit** — identify the game root, executable metadata, data directory, resource layout, and installed build without changing game files.
-2. **Localization feasibility** — establish which text resources are accessible through documented or otherwise permitted formats, and determine whether the English catalog can be mapped to the TC client.
-3. **Translation data** — define a versioned English catalog with stable IDs, context, placeholder checks, and terminology.
-4. **Patcher architecture** — build a Windows application with detection, compatibility gates, backup, validation, dry-run, apply, and rollback.
+1. **TC installation audit** — identify the game root, executable metadata, data directory, resource layout, and installed build without changing game files. *(Diagnostic ready; awaiting a run against a real TC install.)*
+2. **Localization feasibility** — establish which text resources are accessible through documented or otherwise permitted formats, and determine whether the English catalog can be mapped to the TC client. *(In progress: a read-only UnityFS/UnityCN bundle parser and probe tool now exist; the key UnityCN decryption key/signature hypothesis still needs confirmation against a real TC `.r` file — see `docs/RESEARCH_NOTES.md`.)*
+3. **Translation data** — define a versioned English catalog with stable IDs, context, placeholder checks, and terminology. *(Not started; depends on milestone 2.)*
+4. **Patcher architecture** — build a Windows application with detection, compatibility gates, backup, validation, dry-run, apply, and rollback. *(Not started; depends on milestones 2–3.)*
 5. **Testing and release** — test against copies or disposable test installations first; publish build support and limitations for every release.
 
 ## Repository layout
 
 - `scripts/` — read-only diagnostics and developer utilities.
+  - `inspect-tc-installation.cmd` / `inspect_tc_installation.py` — installation audit (milestone 1).
+  - `probe-unitycn-bundle.cmd` / `probe_unitycn_bundle.py` — UnityCN bundle feasibility probe (milestone 2).
+- `src/formats/` — read-only parsers for game asset container formats (currently: `unitycn.py`, a UnityFS/UnityCN bundle reader; see `THIRD_PARTY_NOTICES.md` for attribution).
+- `tests/` — unit tests that run entirely against synthetic data; no real game file is required or used.
 - `docs/` — research findings, architecture decisions, and test procedures.
 - `translations/` — project-authored English localization data (to be added after the source format is verified).
-- `src/` — patcher application (to be added after the compatibility investigation).
 
-## First diagnostic
+## First diagnostic (installation audit)
 
-After cloning this repository, run the read-only inspection script from PowerShell:
+After cloning this repository, run the read-only inspection script from Command Prompt (CMD):
 
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\inspect-tc-installation.ps1 -GameRoot "D:\Games\AzurPromilia_TC"
+```cmd
+scripts\inspect-tc-installation.cmd "D:\Games\AzurPromilia_TC"
 ```
 
-Replace the example path with the folder that contains your TC game installation. The script writes a report under `reports\` and does not alter game files. Review the report before sharing it; remove personal directory names if necessary.
+Replace the example path with the folder that contains your TC game installation (either the folder that directly contains `AzurPromilia_TC_game`, or that folder itself). The script writes a report under `reports\` and does not alter game files. Review the report before sharing it; remove personal directory names if necessary.
+
+A Python equivalent (`scripts/inspect_tc_installation.py`) is also available if you prefer:
+
+```bash
+python scripts/inspect_tc_installation.py --game-root "D:\Games\AzurPromilia_TC"
+```
+
+## Second diagnostic (bundle feasibility probe)
+
+Once you have a game root from the first diagnostic, point the probe at **one** `.r` bundle file found under a reported resource folder (for example `.res\default_package\BundleFiles\<something>.r`):
+
+```cmd
+scripts\probe-unitycn-bundle.cmd "D:\Games\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\default_package\BundleFiles\<something>.r"
+```
+
+This is read-only: it never writes to the file you point it at. It writes a JSON report under `reports\` and prints a summary. See `docs/RESEARCH_NOTES.md` for what the result does and does not prove.
+
+Running the Python test suite (no game file needed):
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## Research references
 
