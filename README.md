@@ -10,18 +10,18 @@ Develop an English-language experience for an existing Taiwan PC installation. T
 
 ## Confirmed local installation snapshot
 
-The initial inspection was run against `E:\\AzurPromilia_TC` on 2026-11-30.
+The initial inspection was run against \`E:\AzurPromilia_TC\` on 2026-11-30.
 
-- Game directory: `AzurPromilia_TC_game`
-- Unity data directory: `AzurPromilia_Data`
-- Main executable: `AzurPromilia.exe`
+- Game directory: \`AzurPromilia_TC_game\`
+- Unity data directory: \`AzurPromilia_Data\`
+- Main executable: \`AzurPromilia.exe\`
 - Resource folders found:
-  - `.res/raw_base_package/BundleFiles`: 19 `.r` files
-  - `.res/default_package/BundleFiles`: 534 `.r` files
-  - `StreamingAssets/.res/default_package`: 9,265 `.r` files
-  - `StreamingAssets/.res/static_package`: 3 `.r` files
-- Total in those four folders: **9,821 `.r` files**.
-- Sample files from the latter three folders begin with the `UnityFS\\0` signature and report format version 8 in their visible header.
+  - \`.res/raw_base_package/BundleFiles\`: 19 \`.r\` files
+  - \`.res/default_package/BundleFiles\`: 534 \`.r\` files
+  - \`StreamingAssets/.res/default_package\`: 9,265 \`.r\` files
+  - \`StreamingAssets/.res/static_package\`: 3 \`.r\` files
+- Total in those four folders: **9,821 \`.r\` files**.
+- Sample files from the latter three folders begin with the \`UnityFS\0\` signature and report format version 8 in their visible header.
 
 These facts identify the local folder layout and an outer container signature. They do **not** establish the UnityCN key/signature, the identity of every resource file, the location of localization tables, or a supported way to modify game content.
 
@@ -29,7 +29,7 @@ These facts identify the local folder layout and an outer container signature. T
 
 The project uses only these two repositories as its technical references:
 
-1. [Lani27/azur-promilia-english-patch](https://github.com/Lani27/azur-promilia-english-patch) — reference for the existing English translation workflow, text catalog organization, terminology, and context. It targets the JP PC client, so its executable paths, build metadata, and patch payloads are not assumed to be TC-compatible. Its license is marked `Other`; do not copy its code or translation data without checking permissions.
+1. [Lani27/azur-promilia-english-patch](https://github.com/Lani27/azur-promilia-english-patch) — reference for the existing English translation workflow, text catalog organization, terminology, and context. It targets the JP PC client, so its executable paths, build metadata, and patch payloads are not assumed to be TC-compatible. Its license is marked \`Other\`; do not copy its code or translation data without checking permissions.
 2. [notnedar/ruza-lang](https://github.com/notnedar/ruza-lang) — reference for desktop-patcher architecture and technical patterns. Its published patch engine also contains JP-specific target metadata. The UnityFS/UnityCN reader in this repository is attributed in [third-party notices](src/formats/THIRD_PARTY_NOTICES.md) and is used only for read-only feasibility research.
 
 No other Azur Promilia repository is treated as a project reference.
@@ -49,47 +49,47 @@ If a supported localization method cannot be established without bypassing a gam
 
 ## Repository layout
 
-- `scripts/` — CMD wrappers and read-only diagnostics.
-- `src/formats/` — read-only UnityFS/UnityCN parsing code.
-- `tests/` — synthetic unit tests; no real game files are embedded.
-- `docs/` — research findings and technical decisions.
-- `translations/` — project-authored English catalog (not started).
+- \`scripts/\` — CMD wrappers and read-only diagnostics.
+- \`src/formats/\` — read-only UnityFS/UnityCN parsing code.
+- \`tests/\` — synthetic unit tests; no real game files are embedded.
+- \`docs/\` — research findings and technical decisions.
+- \`translations/\` — project-authored English catalog (not started).
 
 ## Commands (run from the repository root in CMD)
 
 ### 1. Inspect the TC installation
 
-```cmd
-scripts\\inspect-tc-installation.cmd "E:\\AzurPromilia_TC"
-```
+\`\`\`cmd
+scripts\inspect-tc-installation.cmd "E:\AzurPromilia_TC"
+\`\`\`
 
 Python equivalent:
 
-```cmd
-python scripts\\inspect_tc_installation.py --game-root "E:\\AzurPromilia_TC"
-```
+\`\`\`cmd
+python scripts\inspect_tc_installation.py --game-root "E:\AzurPromilia_TC"
+\`\`\`
 
 ### 2. Probe one UnityFS/UnityCN bundle
 
 Use a single file from the local installation. Start with header/directory parsing and skip the optional block preview:
 
-```cmd
-scripts\\probe-unitycn-bundle.cmd "E:\\AzurPromilia_TC\\AzurPromilia_TC_game\\AzurPromilia_Data\\.res\\default_package\\BundleFiles\\0190eqjejm6lqimprbza.r" --no-peek
-```
+\`\`\`cmd
+scripts\probe-unitycn-bundle.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\default_package\BundleFiles\0190eqjejm6lqimprbza.r" --no-peek
+\`\`\`
 
 Python equivalent:
 
-```cmd
-python scripts\\probe_unitycn_bundle.py --file "E:\\AzurPromilia_TC\\AzurPromilia_TC_game\\AzurPromilia_Data\\.res\\default_package\\BundleFiles\\0190eqjejm6lqimprbza.r" --no-peek
-```
+\`\`\`cmd
+python scripts\probe_unitycn_bundle.py --file "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\default_package\BundleFiles\0190eqjejm6lqimprbza.r" --no-peek
+\`\`\`
 
-The key/signature from `ruza-lang` is only a **JP-reference hypothesis** until the probe positively validates it against a real TC file. A failed check is not proof that a file is not UnityFS.
+The key/signature from \`ruza-lang\` is only a **JP-reference hypothesis** until the probe positively validates it against a real TC file. A failed check is not proof that a file is not UnityFS.
 
 ### 3. Run the synthetic test suite
 
-```cmd
+\`\`\`cmd
 python -m unittest discover -s tests -v
-```
+\`\`\`
 
 The tests exercise the local parser against synthetic data only. Passing them does not establish compatibility with the installed game.
 
