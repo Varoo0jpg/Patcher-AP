@@ -57,20 +57,16 @@ These values must be replaced by observed TC metadata or omitted. An unknown TC 
 5. Only after the TC format and mapping are verified should a small, isolated, non-destructive proof of concept be designed. Do not bypass authentication, DRM, anti-cheat, or integrity controls.
 6. Port backup/state/rollback and the two-language GUI after the feasibility gate.
 
+## Current work sequence
+
+1. The UnityFS chain scan is complete for the supplied sample: 41 bundles parsed and all block/directory ranges passed validation.
+2. Run the read-only VStringPool candidate probe against the 19 TC raw_base_package files using the mmap key from the local Ruza-Lang checkout.
+3. If candidates are reported, validate the complete offset table and confirm the active TC resource using TC-local evidence. A sampled match alone is insufficient.
+4. Inspect TC default_package assets for Static UI identity; do not transplant JP CAB names or serialized offsets.
+5. Match verified TC source identifiers and strings to EN/ID dictionaries, reporting exact, normalized, missing, duplicate, and ambiguous mappings.
+6. Keep all diagnostics read-only. Any later compatibility test must remain within permitted localization methods and must not bypass authentication, DRM, anti-cheat, or integrity controls.
+
 ## One-command next diagnostic
-
-From CMD at the Patcher-AP root:
-
-```cmd
-scripts\scan-unityfs-chain.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\StreamingAssets\.res\default_package\006iwep27zienxygbz9ziw.r"
-```
-
-This scan is read-only. It writes a JSON report under `reports\` and prints bundle offsets, declared sizes, directory names, and range-validation status. It removes the need to manually calculate and probe each next offset.
-## Updated TC findings and next diagnostic — 2026-11-30
-
-The sequential UnityFS chain scanner parsed 41 bundles in the supplied StreamingAssets/.res/default_package/006iwep27zienxygbz9ziw.r sample. Every bundle reported valid block-data and directory ranges. Distribution: 23 one-block, 2 two-block, 6 three-block, 4 four-block, 5 nine-block, and 1 seventy-one-block bundles. This completes sequential bundle enumeration for that one file; it does not identify a text-bearing asset.
-
-A read-only VStringPool candidate probe is now available. It reads the 4096-byte mmap key from the user's external Ruza-Lang checkout at resources/mmap_key_4096.bin, validates the reference header at byte 4120 and the VString section header, then samples up to 16 offset-table records per candidate. It records the Ruza 500,000-entry threshold as a heuristic but does not use it to reject TC files. It does not export strings or modify game data.
 
 Run from CMD at the Patcher-AP root:
 
@@ -78,4 +74,4 @@ Run from CMD at the Patcher-AP root:
 scripts\probe-vstring-candidates.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\raw_base_package\BundleFiles" "E:\AzurPromilia_TC\ruza-lang-reference"
 ```
 
-A RUZA_LAYOUT_CANDIDATE is only a structural candidate. It does not prove the file is the active TC VStringPool, validate every table entry, or establish that JP identifiers and TC identifiers match.
+The probe writes a JSON report under reports and does not modify game files. RUZA_LAYOUT_CANDIDATE means the reference layout matches the header and sampled offset records; it is not proof of active TC VStringPool identity or patch compatibility.
