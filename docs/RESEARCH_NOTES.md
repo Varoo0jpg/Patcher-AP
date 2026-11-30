@@ -273,3 +273,25 @@ The latest source-audit script now:
 - does not modify the dictionaries.
 
 The latest bundle probe now prints a SHA-256 fingerprint and 32-byte preview for data beyond the UnityFS declared boundary. A new probe run is required to capture that fingerprint. Do not treat the extra bytes as corruption or as a known format until their fingerprint and structure are reviewed.
+
+## 5.7 Trailing region identified as a second UnityFS candidate — 2026-11-30
+
+The user's probe against `StreamingAssets/.res/default_package/006iwep27zienxygbz9ziw.r` reported:
+
+- First bundle declared size: **2,832,924 bytes**.
+- Physical file size: **5,225,698 bytes**.
+- Bytes after the first bundle boundary: **2,392,774 bytes**.
+- The first 32 trailing bytes begin with hex `556e697479465300`, which decodes to the exact ASCII signature `UnityFS\0`.
+- The trailing-region SHA-256 is `55e060a9b88302b3e30aeeb23f61c0e98dcba9e2da5c3639f8c83cefa7c509f4`.
+
+This is strong evidence that the file contains a second UnityFS bundle concatenated immediately after the first one. It is not yet confirmed until the parser can successfully parse a bundle at explicit base offset `2,832,924` and validate its own header, block table, and data block.
+
+The parser already supports `base_off`; the CLI now exposes it as `--base-offset` (decimal or `0x`-prefixed hexadecimal). The CLI forwards the exact offset to the read-only parser. New synthetic tests verify parsing and reading both blocks when a valid bundle is prefixed by unrelated bytes, and reject negative offsets.
+
+Next command, from the Patcher-AP root:
+
+```cmd
+scripts\probe-unitycn-bundle.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\StreamingAssets\.res\default_package\006iwep27zienxygbz9ziw.r" --base-offset 2832924 --peek-block 0 --peek-max-bytes 64
+```
+
+The next report should show whether the second bundle parses independently. If it succeeds, inspect its own size, block totals, directory entries, and whether it has further trailing data. Do not infer that the second bundle is necessarily text-bearing solely from the `UnityFS` signature.
