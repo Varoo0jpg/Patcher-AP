@@ -227,3 +227,32 @@ SHA-256 values:
 The audit detected the MIT root license and identical EN/ID key sets for both dictionary families (zero missing or extra keys). Static UI has zero placeholder/tag/pipe signature mismatches. VStringPool has **67** such signature mismatches among 76,181 shared keys (approximately **0.088%**). These are warnings, not confirmed translation defects; inspect the examples and classify legitimate differences versus broken placeholders/tags before import.
 
 The audit utility now records up to 20 detailed VStringPool mismatch examples (key, EN/ID text, and signature breakdown) so these can be reviewed. The user must rerun it after pulling the latest project commit to generate that expanded report.
+
+
+## 5.4 Follow-up measurements — 2026-11-30
+
+The user reran the updated probe against `StreamingAssets/.res/default_package/006iwep27zienxygbz9ziw.r`.
+
+Observed console values:
+
+- Compressed block total: **2,832,364 bytes**
+- Decompressed block total: **9,293,188 bytes**
+- UnityFS declared size: **2,832,924 bytes**
+- Physical file size: **5,225,698 bytes**
+- Physical bytes beyond declared UnityFS boundary: **2,392,774 bytes**
+
+The two directory entry sizes sum to:
+
+`11,652 + 9,281,536 = 9,293,188 bytes`
+
+This exactly matches the sum of decompressed block sizes. The compressed block total is 560 bytes below the declared bundle size. These arithmetic relationships are strong internal-consistency evidence for the block table and directory-size interpretation. They do not explain the 2,392,774 physical bytes beyond the declared bundle boundary.
+
+The probe was extended to fingerprint (not export) the trailing region with its offset, length, SHA-256, and first 32 bytes in hex. Re-run it after pulling the new commit before drawing a conclusion about the trailing bytes.
+
+## 5.5 Updated EN/ID audit status
+
+The user reran the source audit against the same Ruza-Lang commit `3f4a225636547fdb1dcd87df292ba8711cbf80ab`. Counts and SHA-256 values were unchanged. It still reports 67 VStringPool token-signature mismatches and zero Static UI mismatches. The latest report is:
+
+`reports/translation-source-audit-20261130T123232Z.json`
+
+The latest audit code includes examples for the first 20 mismatch keys. The user's console output is only the summary; inspect the JSON report to classify those examples.
