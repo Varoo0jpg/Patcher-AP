@@ -413,8 +413,10 @@ class UnityCnBundle:
         unitycn_sig: bytes = UNITYCN_SIG_HYPOTHESIS,
         base_off: int = 0,
     ) -> "UnityCnBundle":
+        if base_off < 0:
+            raise ValueError("UnityFS base offset cannot be negative")
         if base_off + 64 > len(src):
-            raise ValueError("UnityFS header truncated")
+            raise ValueError("UnityFS header truncated at the requested base offset")
         o = base_off
         sig, o = _read_cstr(src, o)
         if sig != "UnityFS":
