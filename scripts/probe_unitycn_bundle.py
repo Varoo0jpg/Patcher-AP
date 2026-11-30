@@ -265,6 +265,17 @@ def main() -> int:
         f"input={metrics['input_file_size']} "
         f"delta={metrics['declared_vs_input_delta_bytes']}"
     )
+    trailing = metrics["trailing_data"]
+    print(
+        "Trailing data: "
+        f"offset={trailing['offset']} size={trailing['size_bytes']} "
+        f"sha256={trailing['sha256'] or 'none'} "
+        f"preview={trailing['preview_hex'] or 'empty'}"
+    )
+    print(
+        "Declared size minus compressed blocks: "
+        f"{metrics['declared_size_minus_block_bytes']} bytes"
+    )
     print(f"Report written to: {output_path}")
     return 0
 
