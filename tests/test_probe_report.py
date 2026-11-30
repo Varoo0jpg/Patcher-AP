@@ -23,7 +23,7 @@ class TextHeuristicTests(unittest.TestCase):
         self.assertEqual(_looks_text_like(bytes(256)), "binary-or-structured-data")
 
     def test_binary_data_with_null_bytes_is_not_text(self):
-        data = bytes(range(256)) * 8
+        data = (b"\x00\x01\x00\x02" * 512)
         self.assertEqual(_looks_text_like(data), "binary-or-structured-data")
 
 
