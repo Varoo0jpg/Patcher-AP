@@ -175,7 +175,7 @@ Keep upstream source manifests separate from generated TC mappings. Record upstr
 
 ### 8.4 Next validation
 
-1. Clone `notnedar/ruza-lang` outside the Patcher-AP working tree and verify its four JSON dictionaries and MIT notice.
+1. Clone `notnedar/ruza-lang` outside the Patcher-AP working tree, then run `python scripts/audit_translation_source.py --source-root "..\\ruza-lang-reference"` to verify its four JSON dictionaries and MIT notice.
 2. Continue the read-only real-TC data-block preview and identify the first text-bearing resource.
 3. Compare a bounded sample of TC source strings with EN/ID source dictionaries and report exact/normalized/missing/ambiguous counts.
 4. Do not begin repacking or file modification until TC mapping and a permitted method are demonstrated.
