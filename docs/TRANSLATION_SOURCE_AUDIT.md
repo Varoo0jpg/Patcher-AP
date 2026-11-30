@@ -80,9 +80,11 @@ The source manifests should record upstream repository, commit/tag, file, licens
 
 ## 6. Next validation tasks
 
-1. Obtain a local, read-only clone of `ruza-lang` and verify the four JSON dictionaries against its README, validator, and MIT notice.
+1. Obtain a local, read-only clone of `ruza-lang` outside the Patcher-AP tree and run `python scripts/audit_translation_source.py --source-root "..\\ruza-lang-reference"`. Review its JSON report, then verify any flagged entries against the upstream README, validator, and MIT notice.
 2. Inspect a real TC resource payload after the current UnityCN block-preview test; identify text-bearing assets without writing to the game installation.
 3. Compare the TC strings against EN/ID source dictionaries and produce counts for exact, normalized, missing, duplicate, and ambiguous matches.
 4. Decide whether the TC mapping quality is high enough for a small, isolated proof of concept using an approved, non-security-bypassing method.
+
+The audit utility is `scripts/audit_translation_source.py`; its synthetic tests are in `tests/test_translation_audit.py`.
 
 Until those checks pass, Patcher-AP remains a research tool, not a working translation patcher.
