@@ -30,6 +30,9 @@ RE_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 RE_TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9_-]*(?:=[^<>]*)?>")
 RE_BRACE = re.compile(r"\{[^{}]+\}")
 RE_PRINTF = re.compile(r"%(?:\d+\$)?[+-]?(?:\d+)?(?:\.\d+)?[sdfuxXeEgG]")
+# Heuristic markers for common UTF-8/legacy-codepage mojibake. These are
+# review signals only; they do not prove corruption.
+RE_SUSPECT_ENCODING = re.compile(r"(?:ΓÇ|â€|Ã[\u0080-\u00BF]|Â[\u0080-\u00BF]|ï»¿|∩╝|┼|╬|\ufffd)")
 
 
 def _sha256(path: Path) -> str:
@@ -84,6 +87,9 @@ def _load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, Any]]:
         else:
             non_string_values.append(key)
 
+    suspect_encoding_keys = [
+        key for key, value in entries.items() if RE_SUSPECT_ENCODING.search(value)
+    ]
     details = {
         "top_level_fields": len(raw),
         "entry_count": len(entries),
@@ -91,6 +97,8 @@ def _load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, Any]]:
         "duplicate_json_keys": sorted(set(duplicate_keys)),
         "non_string_values": non_string_values,
         "cjk_values": sum(bool(RE_CJK.search(value)) for value in entries.values()),
+        "suspect_encoding_value_count": len(suspect_encoding_keys),
+        "suspect_encoding_sample_keys": suspect_encoding_keys[:40],
     }
     return entries, details
 
@@ -174,21 +182,27 @@ def audit_source(source_root: Path) -> dict[str, Any]:
         signature_mismatches = 0
         sample_mismatches: list[str] = []
         mismatch_details: list[dict[str, Any]] = []
+        category_mismatch_counts: Counter[str] = Counter()
+        component_names = ("tags", "braces", "printf", "pipes")
         for key in sorted(shared):
             en_sig = _token_signature(en[key])
             id_sig = _token_signature(ident[key])
-            if en_sig != id_sig:
+            different_components = [
+                name for name in component_names if en_sig[name] != id_sig[name]
+            ]
+            if different_components:
                 signature_mismatches += 1
+                category_mismatch_counts.update(different_components)
                 if len(sample_mismatches) < 12:
                     sample_mismatches.append(key)
-                if len(mismatch_details) < 20:
-                    mismatch_details.append({
-                        "key": key,
-                        "english": en[key][:240],
-                        "indonesian": ident[key][:240],
-                        "english_signature": en_sig,
-                        "indonesian_signature": id_sig,
-                    })
+                mismatch_details.append({
+                    "key": key,
+                    "english": en[key][:500],
+                    "indonesian": ident[key][:500],
+                    "different_components": different_components,
+                    "english_signature": en_sig,
+                    "indonesian_signature": id_sig,
+                })
         report["comparisons"][family] = {
             "english_count": len(en),
             "indonesian_count": len(ident),
@@ -197,7 +211,11 @@ def audit_source(source_root: Path) -> dict[str, Any]:
             "extra_in_indonesian": len(id_only),
             "token_signature_mismatches": signature_mismatches,
             "token_mismatch_sample_keys": sample_mismatches,
-            "token_mismatch_details_first_20": mismatch_details,
+            "token_mismatch_category_counts": {
+                name: category_mismatch_counts.get(name, 0)
+                for name in component_names
+            },
+            "token_mismatch_details": mismatch_details,
             "missing_key_sample": sorted(en_only)[:12],
             "extra_key_sample": sorted(id_only)[:12],
         }
@@ -207,7 +225,7 @@ def audit_source(source_root: Path) -> dict[str, Any]:
             )
         if signature_mismatches:
             report["warnings"].append(
-                f"{family}: placeholder/tag/pipe signature mismatches need review."
+                f"{family}: signature differences need review; see per-category counts and examples."
             )
 
     report["status"] = "ERROR" if report["errors"] else (
