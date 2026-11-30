@@ -20,13 +20,10 @@ Usage
 -----
     python scripts/probe_unitycn_bundle.py --file "D:\\...\\somefile.r"
 
-If the default key hypothesis fails, pass your own candidates once you
-have independently and legitimately derived them from your own local
-install (this script does not attempt to extract any key itself):
-
-    python scripts/probe_unitycn_bundle.py --file foo.r \\
-        --key-hex 6a346c3233626835233335682633323 1 \\
-        --sig-hex 23246d616e6a75756e6974792a214  0
+The script intentionally has no key-search or brute-force mode.
+Do not guess alternative values. The default values are a JP-reference
+hypothesis and should remain unconfirmed for TC until a successful
+read-only validation is obtained from a real TC bundle.
 
 Safety
 ------
