@@ -85,15 +85,15 @@ python scripts\probe_unitycn_bundle.py --file "E:\AzurPromilia_TC\AzurPromilia_T
 
 The key/signature from \`ruza-lang\` is only a **JP-reference hypothesis** until the probe positively validates it against a real TC file. A failed check is not proof that a file is not UnityFS.
 
-### 3. Probe an appended UnityFS bundle at an explicit offset
+### 3. Scan all sequential UnityFS bundles in one `.r` file
 
-A `.r` container may contain more than one UnityFS bundle. First run the ordinary probe at offset zero. Only when the report shows a valid `UnityFS\0` signature exactly at the first bundle's declared end, probe that second bundle using the reported boundary:
+Use the chain scanner instead of manually probing each discovered offset:
 
 ```cmd
-scripts\probe-unitycn-bundle.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\StreamingAssets\.res\default_package\006iwep27zienxygbz9ziw.r" --base-offset 2832924 --peek-block 0 --peek-max-bytes 64
+scripts\scan-unityfs-chain.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\StreamingAssets\.res\default_package\006iwep27zienxygbz9ziw.r"
 ```
 
-The offset is an explicit byte offset into the same file; it is not an asset ID or a guessed key. The probe remains read-only and reports the nested bundle's own declared size, block totals, directories, and any further trailing data. Do not treat one successful parse as proof that every appended region is a valid bundle.
+It advances only to the exact declared end of each successfully parsed bundle, checks whether the next byte boundary starts with `UnityFS\0`, and prints each bundle's directory entries and bounds. It is read-only and writes one JSON report under `reports\`. It stops at the first non-UnityFS boundary, failed parse, or safety cap; it does not scan arbitrary offsets or brute-force values.
 
 ### 4. Audit external EN/ID translation dictionaries
 
@@ -107,7 +107,7 @@ git pull origin main
 python scripts\audit_translation_source.py --source-root "..\ruza-lang-reference"
 ```
 
-The audit is read-only. It checks the four EN/ID JSON dictionaries, source hashes, JSON key integrity, EN/ID key coverage, placeholder/tag/pipe signatures, and the root MIT notice. It writes a local report under `reports/`; it does not modify the source checkout or game files.
+The audit is read-only. It checks the four EN/ID JSON dictionaries, source hashes, JSON key integrity, EN/ID key coverage, categorized tag/placeholder/printf/pipe differences, possible encoding-corruption markers, and the root MIT notice. It writes a local report under `reports/`; it does not modify the source checkout or game files.
 
 ### 5. Run the synthetic test suite
 
@@ -115,13 +115,13 @@ The audit is read-only. It checks the four EN/ID JSON dictionaries, source hashe
 python -m unittest discover -s tests -v
 \`\`\`
 
-The tests exercise the local parser against synthetic data only. Passing them does not establish compatibility with the installed game.
+The tests exercise the local parsers and scanners against synthetic data only. Passing them does not establish compatibility with every installed-game resource.
 
 ## Current milestones
 
 1. **Installation inventory** — complete for the supplied TC installation report.
-2. **Resource-format feasibility** — initial positive result: the JP-reference key/signature hypothesis validated the header and metadata table of one real TC bundle; cross-folder and data-block validation remain.
-3. **Localization discovery** — identify text-bearing assets and stable localization identifiers through a permitted, read-only workflow.
+2. **Resource-format feasibility** — positive TC results on a UnityFS bundle in `StreamingAssets`: first bundle plus a second bundle at its exact declared boundary both parse; one block was read/decompressed. A third bundle candidate is indicated by the next `UnityFS` signature but not yet confirmed.
+3. **Localization discovery** — identify text-bearing assets and stable localization identifiers through a permitted, read-only workflow. The reference-to-TC component mapping is documented in `docs/REFERENCE_ADAPTATION_PLAN.md`.
 4. **EN/ID source audit** — identify reusable dictionaries, verify source versions and licenses; audit documented in `docs/TRANSLATION_SOURCE_AUDIT.md`.
 5. **TC catalog mapping** — identify text-bearing TC resources and match source dictionaries without assuming JP IDs or offsets.
 6. **Proof of concept** — test a small, isolated set only after TC mapping and a permitted method are established.
