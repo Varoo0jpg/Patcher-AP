@@ -173,11 +173,22 @@ def audit_source(source_root: Path) -> dict[str, Any]:
         id_only = id_keys - en_keys
         signature_mismatches = 0
         sample_mismatches: list[str] = []
+        mismatch_details: list[dict[str, Any]] = []
         for key in sorted(shared):
-            if _token_signature(en[key]) != _token_signature(ident[key]):
+            en_sig = _token_signature(en[key])
+            id_sig = _token_signature(ident[key])
+            if en_sig != id_sig:
                 signature_mismatches += 1
                 if len(sample_mismatches) < 12:
                     sample_mismatches.append(key)
+                if len(mismatch_details) < 20:
+                    mismatch_details.append({
+                        "key": key,
+                        "english": en[key][:240],
+                        "indonesian": ident[key][:240],
+                        "english_signature": en_sig,
+                        "indonesian_signature": id_sig,
+                    })
         report["comparisons"][family] = {
             "english_count": len(en),
             "indonesian_count": len(ident),
@@ -186,6 +197,7 @@ def audit_source(source_root: Path) -> dict[str, Any]:
             "extra_in_indonesian": len(id_only),
             "token_signature_mismatches": signature_mismatches,
             "token_mismatch_sample_keys": sample_mismatches,
+            "token_mismatch_details_first_20": mismatch_details,
             "missing_key_sample": sorted(en_only)[:12],
             "extra_key_sample": sorted(id_only)[:12],
         }
