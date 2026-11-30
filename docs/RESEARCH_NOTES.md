@@ -142,3 +142,40 @@ Share the console result and the generated `reports\unitycn-probe-*.json` (redac
 3. Keep original assets and proprietary material out of the repository.
 4. Do not implement process injection, memory modification, integrity spoofing, authentication/DRM/anti-cheat bypass, or other security-control evasion.
 5. If no permitted file-based localization method exists, evaluate a non-invasive translation overlay instead.
+
+## 8. Translation source audit — EN / ID only
+
+The project language scope is now fixed to English (`en`) and Bahasa Indonesia (`id`) only.
+
+### 8.1 Ruza-Lang — initial reusable dictionary candidate
+
+- Repository: https://github.com/notnedar/ruza-lang
+- The root `LICENSE` contains the MIT License, copyright 2026 Ruza-Lang Contributors. Preserve the notice when reusing repository material.
+- Human-readable candidate files: `patches/full-en-3219598.json`, `patches/full-id-3219598.json`, `patches/static-ui-en-3219598.json`, and `patches/static-ui-id-3219598.json`.
+- Its contributor guide describes 76,180 VStringPool strings and 3,135 Static UI labels in the baseline dictionaries. The project README additionally reports later support for JP resource revisions `r3273851`, `r3273853`, and `r3283940`; the editable JSON filenames still say `3219598`, so later compiled payloads must not be mistaken for proof that the old editable dictionaries contain every later entry.
+- Its build/validation scripts provide QA patterns for placeholders, brace tokens, printf tokens, gender separators/pipes, rich-text tags, and missing translations.
+- These dictionaries are a source corpus only. Their JP numeric IDs, static keys, bundle metadata, and offsets are not TC mappings.
+
+### 8.2 Lani27 — context and terminology reference
+
+- Repository: https://github.com/Lani27/azur-promilia-english-patch
+- GitHub reports license `Other` / `NOASSERTION`; the current root tree has no LICENSE file. Do not copy or redistribute its catalogs or hosted language packs without permission.
+- Its current README/kit documents a JP-side English catalog of 72,190 entries for content revision `3273853`; the translator kit includes Japanese source, English reference, context, and target fields.
+- Its live `languages.json` lists Indonesian pack `20261130-ui.1`, revision 8, size 10,179,688 bytes, SHA-256 `08035cdc77d668d3e5a3354268db1b445543c462f1b6d854ef0ba4445fba57d5`, minimum patcher `0.6.18`.
+- English is distributed separately through the channel's English data archive. The channel metadata lists JP package revisions: `default_package=3273853`, `raw_base_package=3273853`, `raw_nostreaming_package=3219598`, `raw_streaming_package=3273853`, `static_package=3075915`.
+- These are JP baselines and are not evidence of TC package compatibility.
+
+### 8.3 Integration rule
+
+Ruza-Lang is the initial candidate for reusable EN/ID dictionary content because it exposes both language dictionaries under an MIT root license. Lani27 is the preferred context/terminology comparison source, subject to permission for reuse. No translation corpus has been copied into Patcher-AP yet.
+
+Before import, the TC audit must identify actual text-bearing assets and verify matches using stable IDs/hashes, source strings, placeholder/tag signatures, build metadata, and duplicate/conflict checks. Only high-confidence TC matches may enter `translations/tc/en.json` or `translations/tc/id.json`; ambiguous entries remain excluded.
+
+Keep upstream source manifests separate from generated TC mappings. Record upstream commit, source path, license, file SHA-256, and baseline for every imported dictionary. Do not embed game assets or unlicensed translation data in the repository.
+
+### 8.4 Next validation
+
+1. Clone `notnedar/ruza-lang` outside the Patcher-AP working tree and verify its four JSON dictionaries and MIT notice.
+2. Continue the read-only real-TC data-block preview and identify the first text-bearing resource.
+3. Compare a bounded sample of TC source strings with EN/ID source dictionaries and report exact/normalized/missing/ambiguous counts.
+4. Do not begin repacking or file modification until TC mapping and a permitted method are demonstrated.
