@@ -51,3 +51,12 @@ Notes on scope:
   installation, that value should be documented the same way: as a
   hypothesis until independently reproduced, never asserted as fact
   from a single unverified source.
+
+## probe_vstring_candidates.py
+
+The read-only VStringPool candidate probe follows the mmap XOR transform and structural header-validation pattern from notnedar/ruza-lang:
+- Files referenced: src/crypto_lz4.rs and src/patch_engine.rs
+- License: MIT
+- The 4096-byte resources/mmap_key_4096.bin is read from the user's separate Ruza-Lang checkout at runtime and is not copied into Patcher-AP.
+
+The MIT notice above applies to this adapted reference implementation. The probe validates only sampled structural records and does not claim TC compatibility or modify resource files.
