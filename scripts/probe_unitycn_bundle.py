@@ -146,6 +146,12 @@ def _bundle_structure_summary(bundle: unitycn.UnityCnBundle, input_size: int) ->
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--file", required=True, help="Path to a single TC bundle (.r) file to probe")
+    parser.add_argument(
+        "--base-offset",
+        type=lambda value: int(value, 0),
+        default=0,
+        help="Explicit byte offset where a UnityFS bundle begins (decimal or 0x-prefixed hex; default 0)",
+    )
     parser.add_argument("--key-hex", default=None, help="Override UnityCN key as 32 hex chars (16 bytes)")
     parser.add_argument("--sig-hex", default=None, help="Override UnityCN signature as 32 hex chars (16 bytes)")
     parser.add_argument("--max-dirs", type=int, default=50, help="Max directory entries to list (default 50)")
@@ -183,6 +189,7 @@ def main() -> int:
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "input_file": str(input_path),
         "input_file_size": input_path.stat().st_size,
+        "requested_base_offset": args.base_offset,
         "key_source": "override" if args.key_hex else "jp-reference-hypothesis",
         "sig_source": "override" if args.sig_hex else "jp-reference-hypothesis",
         "parse_succeeded": False,
@@ -192,7 +199,12 @@ def main() -> int:
     report["input_sha256"] = hashlib.sha256(data).hexdigest()
 
     try:
-        bundle = unitycn.UnityCnBundle.parse(data, unitycn_key=key, unitycn_sig=sig)
+        bundle = unitycn.UnityCnBundle.parse(
+            data,
+            unitycn_key=key,
+            unitycn_sig=sig,
+            base_off=args.base_offset,
+        )
     except Exception as exc:  # noqa: BLE001 - we want to report any failure reason
         report["parse_succeeded"] = False
         report["error"] = str(exc)
@@ -210,6 +222,7 @@ def main() -> int:
         return 0
 
     report["parse_succeeded"] = True
+    report["bundle_base_offset"] = bundle.base_off
     report["unity_player_version"] = bundle.unity_player_version
     report["unity_engine_version"] = bundle.unity_engine_version
     report["bundle_structure"] = _bundle_structure_summary(bundle, len(data))
@@ -250,6 +263,7 @@ def main() -> int:
 
     _write_report(output_path, report)
     print("Parse SUCCEEDED.")
+    print(f"Bundle base offset: {bundle.base_off}")
     print(f"Unity player version: {bundle.unity_player_version}")
     print(f"Unity engine version: {bundle.unity_engine_version}")
     metrics = report["bundle_structure"]
