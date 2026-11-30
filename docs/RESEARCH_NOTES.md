@@ -179,3 +179,51 @@ Keep upstream source manifests separate from generated TC mappings. Record upstr
 2. Continue the read-only real-TC data-block preview and identify the first text-bearing resource.
 3. Compare a bounded sample of TC source strings with EN/ID source dictionaries and report exact/normalized/missing/ambiguous counts.
 4. Do not begin repacking or file modification until TC mapping and a permitted method are demonstrated.
+
+## 5.2 Second real TC bundle probe — data block read/decompression succeeded
+
+On 2026-11-30, the user ran the read-only probe against:
+
+`AzurPromilia_Data/StreamingAssets/.res/default_package/006iwep27zienxygbz9ziw.r`
+
+Observed report values:
+
+- Physical input size: **5,225,698 bytes**
+- UnityFS declared size: **2,832,924 bytes**
+- Parse: **SUCCEEDED**
+- Block count: **71**
+- Directory entries: **2**
+- Block 0 read/decompression: **SUCCEEDED**, resulting in **131,072 bytes**
+- Directory names:
+  - `CAB-027a0f896bb06650ade9254a5c40b588` — 11,652 bytes
+  - `CAB-027a0f896bb06650ade9254a5c40b588.resS` — 9,281,536 bytes
+
+This advances validation beyond header/table parsing: one real data block was read and decompressed. It still does not identify a translation table or validate all 71 data blocks. The 64-byte preview starts with binary/zero-heavy bytes. The earlier `possibly-utf16le` classification came from an overly permissive heuristic and must not be treated as evidence of text. The probe now uses a more conservative UTF-16 heuristic and reports total compressed/decompressed block sizes, stored-data bounds, directory offsets, and directory-range checks.
+
+**Unresolved structural discrepancy:** the header-declared size (2,832,924) is 2,392,774 bytes smaller than the physical file (5,225,698). This may reflect trailing/wrapped data or a parser/layout assumption that needs validation; no explanation is assumed yet. Re-run the updated probe to collect block totals and range checks. Do not use the bundle for any patching decision until the discrepancy is understood.
+
+## 5.3 Actual source dictionary audit — Ruza-Lang
+
+The user ran `scripts/audit_translation_source.py` against local Ruza-Lang checkout commit:
+
+`3f4a225636547fdb1dcd87df292ba8711cbf80ab`
+
+Observed results:
+
+| Dictionary | Entries | Bytes |
+|---|---:|---:|
+| VStringPool EN | 76,181 | 6,922,806 |
+| VStringPool ID | 76,181 | 7,420,790 |
+| Static UI EN | 3,135 | 136,786 |
+| Static UI ID | 3,135 | 144,993 |
+
+SHA-256 values:
+
+- `full-en-3219598.json`: `327199b31ea826ec523c6edddb1b0b464772f5f673e6ecbb4fcaf845e016a003`
+- `full-id-3219598.json`: `3547f06ef49bd70c829469808f19c8edc76f53968eef01802a7d58a83c5dd32e`
+- `static-ui-en-3219598.json`: `001ba0a05cc4012a85f7b6ca0fbb2a22f79c648ade9c97ac60df56632ace9ced`
+- `static-ui-id-3219598.json`: `cdc076c434bc005899fd9718eed8c687b1fc076386071992060be9825de9dc6f`
+
+The audit detected the MIT root license and identical EN/ID key sets for both dictionary families (zero missing or extra keys). Static UI has zero placeholder/tag/pipe signature mismatches. VStringPool has **67** such signature mismatches among 76,181 shared keys (approximately **0.088%**). These are warnings, not confirmed translation defects; inspect the examples and classify legitimate differences versus broken placeholders/tags before import.
+
+The audit utility now records up to 20 detailed VStringPool mismatch examples (key, EN/ID text, and signature breakdown) so these can be reviewed. The user must rerun it after pulling the latest project commit to generate that expanded report.
