@@ -37,22 +37,12 @@ function Add-ReportLine {
 function Get-SafeVersionInfo {
     param([System.IO.FileInfo]$File)
     try {
-        $version = $File.VersionInfo
+        $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($File.FullName)
         return "Product='$($version.ProductName)' FileVersion='$($version.FileVersion)' ProductVersion='$($version.ProductVersion)' OriginalFilename='$($version.OriginalFilename)'"
     }
     catch {
         return "VersionInfo unavailable: $($_.Exception.Message)"
     }
-}
-
-function Get-RelativePathSafe {
-    param([string]$Base, [string]$Path)
-    $baseFull = [System.IO.Path]::GetFullPath($Base).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
-    $pathFull = [System.IO.Path]::GetFullPath($Path)
-    if ($pathFull.StartsWith($baseFull, [System.StringComparison]::OrdinalIgnoreCase)) {
-        return $pathFull.Substring($baseFull.Length)
-    }
-    return $pathFull
 }
 
 $script:Report = New-Object 'System.Collections.Generic.List[string]'
