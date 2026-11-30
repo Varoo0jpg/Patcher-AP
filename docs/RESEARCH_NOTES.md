@@ -327,3 +327,54 @@ scripts\probe-unitycn-bundle.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPr
 Do not assume the chain ends after three bundles. Continue only when the previous bundle parses and its exact declared end has a `UnityFS\0` signature. Stop on a non-signature, invalid header, impossible size, or parse failure; do not search arbitrary offsets or guess keys.
 
 The second bundle's directory names, offsets, and sizes should be read from the JSON report before deciding what asset structures to inspect. A successful second-bundle parse is not yet evidence of localization text.
+## 9. Reference implementation audit and TC adaptation
+
+On 2026-11-30, the existing Ruza-Lang implementation was inspected beyond its README, including `src/patch_engine.rs`, `src/crypto_lz4.rs`, `tools/unitycn-lib.mjs`, `tools/vstring-patcher.mjs`, `tools/static-text-patcher.mjs`, `tools/validate-pack.mjs`, `tools/verify-resources.mjs`, and `tools/build-id-payloads.mjs`.
+
+Reusable engineering patterns:
+- UnityCN/LZ4 parsing and block layout (already ported read-only into `src/formats/unitycn.py`, with MIT attribution).
+- Structural discovery of VStringPool by validating the mmap-decoded header and section metadata rather than trusting a hardcoded filename.
+- Static UI discovery by scanning UnityFS bundles and confirming the serialized asset identity, rather than assuming one `.r` filename.
+- EN/ID pack validation, placeholder/tag checks, exact dictionary keys, SHA-256 manifests, backup/state tracking, round-trip verification, and rollback safeguards.
+- Exact-size compression and block-budget coordination are valuable later techniques, but only after TC object locations and byte budgets have been proven.
+
+JP-specific implementation values that must not be transplanted:
+- `AzurPromiliaJP_Data` paths and exact filenames.
+- JP client version/build GUID, resource revisions, original/patched SHA allowlists.
+- `STATIC_UI_CAB_NAME` and all known JP CAB IDs.
+- VStringPool JP ID spans and the hardcoded span repacking ranges.
+- Static UI fixed sub-bundle offset/size and MonoBehaviour object offsets.
+- JP font bundle IDs/names and font payload assumptions.
+
+Adaptation decisions are documented in `docs/REFERENCE_ADAPTATION_PLAN.md`.
+
+## 9.1 One-command UnityFS chain scanner
+
+To avoid repeatedly asking the user to manually calculate and probe each following offset, the repository now includes:
+
+- `scripts/scan_unityfs_chain.py` — read-only scanner that begins at offset zero, parses a bundle, advances exactly by its declared size, and continues only when that exact boundary begins with `UnityFS\0`.
+- `scripts/scan-unityfs-chain.cmd` — CMD wrapper.
+- `tests/test_unityfs_chain.py` — synthetic tests for two- and three-bundle chains, trailing data, parse errors, and scan limits.
+
+The scanner emits each parsed bundle's offset, declared size, end offset, block totals, directory names/offsets/sizes/flags, and range checks. It stops at the first boundary that does not contain UnityFS, a parse error, or the configured bundle limit. It does not search arbitrary offsets, brute-force keys, or write to the game file.
+
+After the previous 23-test pass reported by the user, six new synthetic chain-scanner tests were added. The expected suite count is now **29**, pending confirmation on the user's Windows machine.
+
+Recommended next command from CMD:
+
+```cmd
+cd /d E:\AzurPromilia_TC\Patcher-AP
+git pull origin main
+python -m unittest discover -s tests -v
+scripts\scan-unityfs-chain.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\StreamingAssets\.res\default_package\006iwep27zienxygbz9ziw.r"
+```
+
+The scanner output and single JSON report should reveal whether there are further concatenated bundles and list all inner directory entries. That replaces manual `--base-offset` iteration for this file.
+
+## 9.2 TC-specific next tasks
+
+1. Inspect every sequential bundle directory from the one-command report; identify candidate CAB/SerializedFile objects.
+2. Independently inspect the 19 TC `raw_base_package/BundleFiles` files using the VStringPool structural-detection pattern from Ruza-Lang. Confirm whether the 4096-byte mmap key and header layout actually match TC before treating any numeric IDs as valid.
+3. Inspect the 534 TC `default_package/BundleFiles` files for Static UI identity. The JP CAB constant is not a TC result.
+4. Build TC-specific source manifests and EN/ID matching reports. Keep unverified entries out.
+5. Only then port writer/repack, backup/rollback, and the GUI. Patcher-AP remains read-only until an approved TC-localization method is proven.
