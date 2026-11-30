@@ -55,7 +55,7 @@ class BundleStructureSummaryTests(unittest.TestCase):
             hashlib.sha256(b"TRAILER").hexdigest(),
         )
         self.assertEqual(summary["trailing_data"]["preview_hex"], b"TRAILER".hex())
-        self.assertTrue(summary["directory_ranges_within_decompressed_blocks")
+        self.assertTrue(summary["directory_ranges_within_decompressed_blocks"])
 
 
 if __name__ == "__main__":
