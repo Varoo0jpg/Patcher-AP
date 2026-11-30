@@ -109,7 +109,17 @@ python scripts\audit_translation_source.py --source-root "..\ruza-lang-reference
 
 The audit is read-only. It checks the four EN/ID JSON dictionaries, source hashes, JSON key integrity, EN/ID key coverage, categorized tag/placeholder/printf/pipe differences, possible encoding-corruption markers, and the root MIT notice. It writes a local report under `reports/`; it does not modify the source checkout or game files.
 
-### 5. Run the synthetic test suite
+### 5. Probe TC VStringPool candidates in raw_base_package
+
+After cloning Ruza-Lang outside this repository, run the read-only structural candidate probe:
+
+```cmd
+scripts\probe-vstring-candidates.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\raw_base_package\BundleFiles" "E:\AzurPromilia_TC\ruza-lang-reference"
+```
+
+The probe reads resources/mmap_key_4096.bin from the local Ruza-Lang checkout. It checks the reference header at byte offset 4120, validates the decoded VString section bounds, and samples up to 16 string-offset records per file. It hashes each input and writes one JSON report under reports. The 500,000-entry threshold used by Ruza is shown for comparison only; it is not used to reject a TC candidate. A candidate is not proof of TC identity or patch compatibility. Game files are read-only.
+
+### 6. Run the synthetic test suite
 
 \`\`\`cmd
 python -m unittest discover -s tests -v
@@ -131,13 +141,3 @@ The tests exercise the local parsers and scanners against synthetic data only. P
 ## Disclaimer
 
 Patcher-AP is an independent community project and is not affiliated with or endorsed by the game publisher or regional operators. Review applicable terms and account risks before using third-party modifications.
-
-### 5. Probe TC VStringPool candidates in raw_base_package
-
-After cloning Ruza-Lang outside this repository, run the read-only structural candidate probe:
-
-```cmd
-scripts\probe-vstring-candidates.cmd "E:\AzurPromilia_TC\AzurPromilia_TC_game\AzurPromilia_Data\.res\raw_base_package\BundleFiles" "E:\AzurPromilia_TC\ruza-lang-reference"
-```
-
-The probe reads resources/mmap_key_4096.bin from the local Ruza-Lang checkout. It checks the reference header at byte offset 4120, validates the decoded VString section bounds, and samples up to 16 string-offset records per file. It hashes each input and writes one JSON report under reports. The 500,000-entry threshold used by Ruza is shown for comparison only; it is not used to reject a TC candidate. A candidate is not proof of TC identity or patch compatibility. Game files are read-only.
